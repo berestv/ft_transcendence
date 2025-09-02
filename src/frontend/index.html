@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poke Pong</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="/assets/img/pokeball.png" type="image/x-icon">
+    <!-- <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon"> -->
+    <link rel="stylesheet" href="styles/main.css">
+    <link href='https://fonts.googleapis.com/css?family=Orbitron:900' rel='stylesheet' type='text/css'>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babylonjs/6.0.0/babylon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@6.0.0/babylonjs.loaders.min.js"></script>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col" style="background-image: url('assets/img/background.png'); background-size: cover; background-position: center;">
+    <div id="loadingOverlay" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(20,30,40,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:2rem;color:#7DF9FF;">
+      <div>
+        <div class="loader" style="border: 8px solid #222; border-top: 8px solid #7DF9FF; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin:auto;"></div>
+        <div style="margin-top:2rem;text-align:center;">Loading...</div>
+      </div>
+      <style>
+        @keyframes spin { 0% { transform: rotate(0deg);} 100% { transform: rotate(360deg);} }
+      </style>
+    </div>
+
+    <nav id="mainNavigation" class="hidden bg-black bg-opacity-50 p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <button data-route="/dashboard" class="nav-item text-white hover:text-[#2f9b20] px-3 py-1 rounded transition-colors">Poke Pong</button>
+            <div class="flex items-center space-x-4">
+                <img id="dashboardAvatar" src="/assets/img/default-avatar.jpg" alt="Avatar" 
+                     class="w-10 h-10 rounded-full border-2 border-blue-500 object-cover"
+                     onerror="this.onerror=null;this.src='/assets/img/default-avatar.jpg';">
+                <button data-route="/game" class="nav-item text-white hover:text-[#2f9b20] px-3 py-1 rounded transition-colors">Game</button>
+                <button data-route="/profile" class="nav-item text-white hover:text-[#2f9b20] px-3 py-1 rounded transition-colors">
+                    <span id="dashboardUsername"></span>
+                </button>                
+                <button id="navLogoutButton" class="text-white hover:text-red-400 px-3 py-1 rounded transition-colors">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="app" class="flex-1 flex items-center justify-center">
+        <div id="loginPage" class="bg-white p-8 rounded-lg shadow-md max-w-sm w-full bg-opacity-90 hidden">
+            <h2 class="text-2xl font-bold text-center mb-4 flex items-center justify-center">
+                <img src="/assets/img/pokeball.png" alt="Pikachu" class="w-8 h-8 mr-2">
+                Login
+            </h2>
+            <form id="loginForm">
+                <div class="mb-4">
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="username" name="username" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" required />
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password" name="password" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" required />
+                </div>
+                <button type="submit" class="w-full bg-[#2f9b20] text-white p-2 rounded-lg hover:bg-[#2f9b20] transition-colors">Login</button>
+            </form>
+            <p id="loginResponseMessage" class="mt-4 text-center text-sm text-gray-500"></p>
+            <button id="GoToRegisterPage" class="text-[#2f9b20] hover:underline">Don't have an account? Register</button>
+            <div class="my-4 text-center text-gray-500">OR</div>
+            <div id="g_id_onload"
+                 data-client_id="801178976948-j91b6t32p0i97628g02vnhvrsa9103b4.apps.googleusercontent.com"
+                 data-callback="handleGoogleLogin">
+            </div>
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-size="large"
+                 data-theme="outline"
+                 data-text="sign_in_with"
+                 data-shape="rectangular"
+                 data-logo_alignment="left">
+            </div>
+        </div>
+
+        <div id="error-message"></div>
+
+        <div id="registerPage" class="hidden bg-white p-8 rounded-lg shadow-md max-w-sm w-full bg-opacity-90">
+            <h2 class="text-2xl font-bold text-center mb-4 flex items-center justify-center">
+                <img src="/assets/img/pokedex.png" alt="Pokedex" class="w-8 h-8 mr-2">
+                New User
+            </h2>
+            <form id="registerForm" enctype="multipart/form-data">
+                <div class="mb-4">
+                    <label for="registerUsername" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="registerUsername" name="username" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" required />
+                </div>
+                <div class="mb-4">
+                    <label for="registerPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="registerPassword" name="password" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" required />
+                </div>
+                <div class="mb-4">
+                    <label for="registerEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="registerEmail" name="email" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" required />
+                </div>
+                <div class="mb-4">
+                    <label for="registerAvatar" class="block text-sm font-medium text-gray-700">Avatar</label>
+                    <input type="file" id="registerAvatar" name="avatar" accept="image/*" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" />
+                    <div id="avatarPreview" class="mt-2 flex justify-center">
+                        <img src="/assets/img/default-avatar.jpg" alt="Avatar Preview" id="avatarImage" 
+                             class="w-24 h-24 rounded-full object-cover border-2 border-gray-200"
+                             onerror="this.onerror=null;this.src='/assets/img/default-avatar.jpg';"/>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-[#2f9b20] text-white p-2 rounded-lg hover:bg-[#2f9b20] transition-colors">Register</button>
+            </form>
+            <p id="registerResponseMessage" class="mt-4 text-center text-sm text-gray-500"></p>
+            <button id="GoToLoginPage" class="text-[#2f9b20] hover:underline">Already have an account? Login</button>
+        </div>
+
+        <div id="dashboardPage" class="page hidden">
+            <div class="flex flex-col items-center justify-center min-h-screen p-8">
+                <h2 class="text-3xl font-bold text-gray-800 mb-8 bg-white p-4 rounded-xl shadow-md border border-gray-200 text-center">
+                    Choose Game Mode
+                </h2>
+                <div class="flex gap-8 flex-wrap justify-center">
+                    <button class="bg-white border-2 border-blue-500 rounded-2xl p-8 w-48 text-center cursor-pointer transition-all duration-300 shadow-lg hover:bg-blue-500 hover:text-white hover:-translate-y-1 hover:shadow-xl" id="startOneVsOne">
+                        <div class="text-5xl mb-4">⚔️</div>
+                        <h3 class="text-xl font-semibold mb-2">Duel</h3>
+                        <p class="text-sm opacity-70 m-0">Play against another player</p>
+                    </button>
+                    <button class="bg-white border-2 border-blue-500 rounded-2xl p-8 w-48 text-center cursor-pointer transition-all duration-300 shadow-lg hover:bg-blue-500 hover:text-white hover:-translate-y-1 hover:shadow-xl" id="startTournament">
+                        <div class="text-5xl mb-4">🏆</div>
+                        <h3 class="text-xl font-semibold mb-2">League</h3>
+                        <p class="text-sm opacity-70 m-0">Compete in a tournament</p>
+                    </button>
+                    <button class="bg-white border-2 border-blue-500 rounded-2xl p-8 w-48 text-center cursor-pointer transition-all duration-300 shadow-lg hover:bg-blue-500 hover:text-white hover:-translate-y-1 hover:shadow-xl" id="startVsComputer">
+                        <div class="text-5xl mb-4">🤖</div>
+                        <h3 class="text-xl font-semibold mb-2">IA Battle</h3>
+                        <p class="text-sm opacity-70 m-0">Practice against AI</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="profilePage" class="hidden min-h-screen bg-gray-100 p-8">
+            <div class="max-w-7xl mx-auto">
+                <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">Player Profile</h1>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold text-center mb-4 text-gray-800">My Profile</h2>
+                        <div class="flex justify-center mb-4">
+                            <img id="profileAvatar" src="/assets/img/default-avatar.jpg" alt="Avatar" 
+                                 class="w-24 h-24 rounded-full object-cover border-4 border-gray-200 shadow-lg"
+                                 onerror="this.onerror=null;this.src='/assets/img/default-avatar.jpg';"/>
+                        </div>
+                        <div class="space-y-3 mb-6">
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-600">Username</p>
+                                <p class="font-semibold text-gray-800" id="profileUsername">-</p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-600">Email</p>
+                                <p class="font-semibold text-gray-800" id="profileEmail">-</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-green-50 p-3 rounded-lg text-center border border-green-200">
+                                <p class="text-sm text-green-500">Wins</p>
+                                <p class="text-2xl font-bold text-green-700" id="profileWins">0</p>
+                            </div>
+                            <div class="bg-red-50 p-3 rounded-lg text-center border border-red-200">
+                                <p class="text-sm text-red-600">Losses</p>
+                                <p class="text-2xl font-bold text-red-700" id="profileLosses">0</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            <button id="editProfileButton" class="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition-colors shadow-md">
+                                Edit Profile
+                            </button>
+                            <button id="goToDashboard" class="w-full bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition-colors shadow-md">
+                                Back to Dashboard
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold text-center mb-4 text-gray-800">Game History</h2>
+                        <div id="gameHistory" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold text-center mb-4 text-gray-800">Friends</h2>
+                        <div class="mb-4">
+                            <input type="text" 
+                                   id="searchFriendsInput" 
+                                   placeholder="Search users..." 
+                                   class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div id="searchResults" class="mb-4 space-y-2 hidden">
+                            <h4 class="text-sm font-semibold text-gray-700">Search Results:</h4>
+                            <div id="searchResultsList" class="space-y-2"></div>
+                        </div>
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-green-600 mb-2" id="onlineFriendsTitle">Online (0)</h3>
+                            <div id="onlineFriendsList" class="space-y-2"></div>
+                        </div>
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-gray-500 mb-2" id="offlineFriendsTitle">Offline (0)</h3>
+                            <div id="offlineFriendsList" class="space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+                <div id="userProfilePage" class="hidden min-h-screen bg-gray-100 p-8">
+            <div class="max-w-7xl mx-auto">
+                <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">Player Profile</h1>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold text-center mb-4 text-gray-800">Profile</h2>
+                        
+                        <div class="flex justify-center mb-4">
+                            <img id="profileAvatarId" src="/assets/img/default-avatar.jpg" alt="Avatar" 
+                                 class="w-24 h-24 rounded-full object-cover border-4 border-gray-200 shadow-lg"
+                                 onerror="this.onerror=null;this.src='/assets/img/default-avatar.jpg';"/>
+                        </div>
+                        
+                        <div class="space-y-3 mb-6">
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-600">Username</p>
+                                <p class="font-semibold text-gray-800" id="profileUsernameId">-</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-green-50 p-3 rounded-lg text-center border border-green-200">
+                                <p class="text-sm text-green-500">Wins</p>
+                                <p class="text-2xl font-bold text-green-700" id="profileWinsId">0</p>
+                            </div>
+                            <div class="bg-red-50 p-3 rounded-lg text-center border border-red-200">
+                                <p class="text-sm text-red-600">Losses</p>
+                                <p class="text-2xl font-bold text-red-700" id="profileLossesId">0</p>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <!-- <button id="playGameButton" class="w-full bg-[#2f9b20] text-white p-3 rounded-lg hover:bg-[#247a1a] transition-colors flex items-center justify-center shadow-md">
+                                <img src="/assets/img/gameboy.png" alt="Gameboy" class="w-6 h-6 mr-2"> 
+                                Jogar Pong
+                            </button> -->
+                            <button id="goToDashboardId" class="w-full bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition-colors shadow-md">
+                                Back to Dashboard
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-bold text-center mb-4 text-gray-800">Game History</h2>
+                        <div id="gameUserHistory" class="space-y-3 max-h-96 overflow-y-auto">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="editProfilePage" class="hidden bg-white p-8 rounded-lg shadow-md max-w-sm w-full bg-opacity-90">
+            <h2 class="text-2xl font-bold text-center mb-4">Edit Profile</h2>
+            <div class="mb-4">
+                <label for="newUsername" class="block text-sm font-medium text-gray-700">New Username</label>
+                <input type="text" id="newUsername" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" />
+            </div>
+            <div class="mb-4">
+                <label for="newEmail" class="block text-sm font-medium text-gray-700">New Email</label>
+                <input type="email" id="newEmail" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" />
+            </div>
+            <div class="mb-4">
+                <label for="newPassword" class="block text-sm font-medium text-gray-700">New Password</label>
+                <input type="password" id="newPassword" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" />
+            </div>
+            <div class="mb-4">
+                <label for="newAvatar" class="block text-sm font-medium text-gray-700">New Avatar</label>
+                <input type="file" id="newAvatar" name="avatar" accept="image/*" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]" />
+                <div id="avatarPreview" class="mt-2 flex justify-center">
+                    <img src="/assets/img/default-avatar.jpg" alt="Avatar Preview" id="avatarImageUpdate" 
+                         class="w-24 h-24 rounded-full object-cover border-2 border-gray-200"
+                         onerror="this.onerror=null;this.src='/assets/img/default-avatar.jpg';"/>
+                </div>
+                <button id="enable2faButton" class="hidden bg-indigo-600 text-white px-4 py-2 rounded">
+                    Enable 2FA
+                </button>
+                <div id="twofaModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
+                    <div class="bg-white p-8 rounded shadow">
+                    <h2 class="text-lg font-bold mb-2">Two-Factor Verification</h2>
+                    <p>Scan this QR code in an authenticator app:</p>
+                    <img src="" alt="QR code for 2FA" class="mx-auto my-4" />
+                    <button onclick="document.getElementById('twofaModal').classList.add('hidden')" class="mt-4 px-4 py-2 rounded bg-gray-300">Close</button>
+                    </div>
+                </div>
+                <button id="disableTwofaBtn" class="hidden bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
+                    Disable 2FA
+                  </button>
+                  <div id="disableTwofaMessage" class="mt-2 text-sm"></div>
+                  
+            </div>
+            <button id="saveProfileChangesButton" class="w-full bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 mb-2 transition-colors">Save Changes</button>
+            <button id="cancelProfileChangesButton" class="w-full bg-gray-500 text-white p-2 rounded-lg hover:bg-gray-600 mt-2">Cancel</button>
+        </div>
+
+                <!-- Modal IA Battle -->
+        <div id="iaModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white rounded-2xl p-6 w-96 shadow-lg">
+            <h2 class="text-2xl font-bold mb-4 text-center">IA Battle</h2>
+            
+            <!-- Step 1: Choose Dimension -->
+            <div id="step-dimension" class="space-y-2">
+                <p class="mb-2 font-semibold text-center">Choose mode</p>
+                <button class="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600" data-mode="2d">2D</button>
+                <button class="w-full bg-purple-500 text-white p-3 rounded-lg hover:bg-purple-600" data-mode="3d">3D</button>
+            </div>
+        
+            <!-- Step 2: Choose Difficulty -->
+            <div id="step-difficulty" class="space-y-2 hidden">
+                <p class="mb-2 font-semibold text-center">Choose difficulty</p>
+                <button class="w-full bg-green-500 text-white p-3 rounded-lg hover:bg-green-600" data-diff="easy">Easy</button>
+                <button class="w-full bg-yellow-500 text-white p-3 rounded-lg hover:bg-yellow-600" data-diff="medium">Medium</button>
+                <button class="w-full bg-red-500 text-white p-3 rounded-lg hover:bg-red-600" data-diff="hard">Hard</button>
+            </div>
+        
+            <!-- Close -->
+            <div class="mt-4 text-center">
+                <button id="closeIaModal" class="text-gray-500 hover:text-gray-800">Cancel</button>
+            </div>
+            </div>
+        </div>
+
+        <!-- Modal Player vs Player -->
+        <div id="pvpModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white rounded-2xl p-6 w-96 shadow-lg">
+            <h2 class="text-2xl font-bold mb-4 text-center">Player vs Player</h2>
+            
+            <div id="pvp-step-3d-options" class="space-y-4">
+                <p class="mb-2 font-semibold text-center">Player vs Player (3D)</p>
+              
+                <!-- Ball selection -->
+                <label class="block mb-2 text-center font-medium">Choose ball:</label>
+                <div class="flex justify-center space-x-6">
+                  <!-- Ball 1 -->
+                  <label class="flex flex-col items-center cursor-pointer">
+                    <input type="radio" name="ball-option" value="ball1" checked class="mb-2">
+                    <img src="../assets/img/pokeball.png" alt="Pokébola" class="w-14 h-14 rounded-full border-2 border-gray-300 hover:border-blue-500 transition">
+                    <span class="mt-1 text-sm">Pokeball</span>
+                  </label>
+                  <!-- Ball 2 -->
+                  <label class="flex flex-col items-center cursor-pointer">
+                    <input type="radio" name="ball-option" value="ball2" class="mb-2">
+                    <img src="../assets/img/quickball.png" alt="Quick Ball" class="w-14 h-14 rounded-full border-2 border-gray-300 hover:border-yellow-500 transition">
+                    <span class="mt-1 text-sm">Quickball</span>
+                  </label>
+                  <!-- Ball 3 -->
+                  <label class="flex flex-col items-center cursor-pointer">
+                    <input type="radio" name="ball-option" value="ball3" class="mb-2">
+                    <img src="../assets/img/masterball.png" alt="Master Ball" class="w-14 h-14 rounded-full border-2 border-gray-300 hover:border-purple-500 transition">
+                    <span class="mt-1 text-sm">Masterball</span>
+                  </label>
+                  <label class="flex flex-col items-center cursor-pointer">
+                    <input type="radio" name="ball-option" value="ball4" class="mb-2">
+                    <img src="../assets/img/ultraball.png" alt="Ultra Ball" class="w-14 h-14 rounded-full border-2 border-gray-300 hover:border-purple-500 transition">
+                    <span class="mt-1 text-sm">Ultraball</span>
+                  </label>
+                </div>
+                
+              
+                <!-- Actions -->
+                <button class="w-full bg-green-500 text-white p-3 rounded-lg hover:bg-green-600" data-action="create">Create Game</button>
+                <div class="space-y-2">
+                  <input id="pvpGameIdInput" type="text" placeholder="Game ID" class="border border-gray-300 rounded-lg p-2 w-full" />
+                  <button class="w-full bg-yellow-500 text-white p-3 rounded-lg hover:bg-yellow-600" data-action="join">Join Game</button>
+                </div>
+            </div>
+            <div class="mt-4 text-center">
+                <button id="closePvpModal" class="text-gray-500 hover:text-gray-800">Cancel</button>
+            </div>  
+            </div>
+            <!-- Fechar -->
+
+        </div>
+
+
+        <div id="gamePage" class="hidden flex flex-col items-center justify-center min-h-screen p-8 bg-transparent">
+           <canvas id="renderCanvas" ></canvas>
+        
+        </div> 
+
+        <div id="ui-overlay">
+            <div id="score-display" hidden="true">
+                <div id="player-score">0</div>
+                <div id="computer-score">0</div>
+            </div>
+
+            <div id="instructions" hidden="true">
+                Pong Game Controls:
+                <br><br>
+                • Move to the left: ← or ↑
+                <br>
+                • Move to the right: → or ↓
+                <br>
+                • Press Esc to exit.
+                <br><br><br><br>
+                Good Luck! Have fun
+            </div>
+
+            <div id="controls">
+
+                <div id="sngl-player" hidden="true">
+                <button  class="button" id="btn-sp">Single Player</button>
+                </div>
+
+                <div id="diff" hidden="true">
+                <button class="button" id="b_easy">EASY</button>
+                <button class="button" id="b_medium">MEDIUM</button>
+                <button class="button" id="b_hard">HARD</button>
+                </div>
+
+                <div id="joinDiv" hidden="true">
+                    <button class="button" id="btn-create">Create Game</button>
+
+                    <div id="gameIdDiv">
+                    <button class="button" id="btn-join">Join Game</button>
+                    <input type="text" id="gameId" placeholder="Game ID">
+                    </div>
+                </div>
+
+                <!-- <div id="dimension">
+                <button class="button" id="btn-2d">Play 2D Game</button>
+                <button class="button" id="btn-3d">Play 3D Game</button>
+                </div> -->
+
+            </div>
+
+            <!-- </div>
+            <script type="module" src="/src/game.ts"></script>
+                    </div>  -->
+        </div>
+
+        <div id="tourneyPage" class="hidden bg-white p-8 rounded-lg shadow-md max-w-sm w-full bg-opacity-90">
+            <!-- Título e subtítulo -->
+            <h2 class="text-2xl font-bold text-center mb-4 flex items-center justify-center">
+                <img src="/assets/img/trophy.png" alt="Tournament" class="w-8 h-8 mr-2">
+                Create Local Tournament
+            </h2>
+            <p class="text-center text-gray-600 mb-6 text-sm">Set the tournament name and participating players</p>
+        
+            <!-- Nome do torneio -->
+            <div class="mb-4">
+                <label for="tourneyName" class="block text-sm font-medium text-gray-700">Tournament Name</label>
+                <input type="text" id="tourneyName" name="tourneyName"
+                       class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]"
+                       placeholder="e.g. Summer Tournament" required />
+            </div>
+        
+            <!-- Slots dos jogadores -->
+            <div id="tourneySlots" class="space-y-4">
+                <div class="mb-4">
+                    <label for="player1" class="block text-sm font-medium text-gray-700">Player 1 (You)</label>
+                    <input type="text" id="player1" name="player1"
+                           class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]"
+                           value="" />
+                </div>
+                <div class="mb-4">
+                    <label for="player2" class="block text-sm font-medium text-gray-700">Player 2</label>
+                    <input type="text" id="player2" name="player2"
+                           class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]"
+                           placeholder="Nickname" />
+                </div>
+                <div class="mb-4">
+                    <label for="player3" class="block text-sm font-medium text-gray-700">Player 3</label>
+                    <input type="text" id="player3" name="player3"
+                           class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]"
+                           placeholder="Nickname" />
+                </div>
+                <div class="mb-4">
+                    <label for="player4" class="block text-sm font-medium text-gray-700">Player 4</label>
+                    <input type="text" id="player4" name="player4"
+                           class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2f9b20]"
+                           placeholder="Nickname" />
+                </div>
+            </div>
+        
+            <!-- Botão de início -->
+            <button id="startTourneyBtn"
+                    class="mt-6 w-full bg-[#2f9b20] text-white p-2 rounded-lg hover:bg-[#2f9b20] 
+                           transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    disabled>
+                Start Tournament
+            </button>
+
+            <button id="cancelTourneyButton" class="w-full bg-gray-500 text-white p-2 rounded-lg hover:bg-gray-600 mt-2">Cancel</button>
+
+        </div>
+        
+        
+
+        <div id="registerSuccessModal" class="fixed inset-0 flex justify-center items-center bg-gray-800 bg-opacity-50 hidden">
+            <div class="bg-white p-6 rounded-lg shadow-lg max-w-sm w-full">
+                <h3 class="text-lg font-bold text-center mb-4">Registration Complete!</h3>
+                <p class="text-center mb-4">Successfully registered! You can now log in.</p>
+                <button id="goToLoginButton" class="w-full bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600">Login</button>
+            </div>
+        </div>
+
+        <div id="twoFAModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white p-8 rounded-lg shadow-lg max-w-sm w-full text-center">
+              <h3 class="text-xl font-bold mb-4 text-gray-800">2FA Authentication</h3>
+              <p class="mb-2 text-gray-600">Enter the code from your authenticator app:</p>
+              <input type="text" id="modalTwofaCode" class="mt-1 p-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 text-center text-lg" placeholder="2FA Code" />
+              <div id="modalTwofaError" class="text-red-500 mb-2"></div>
+              <button id="submitTwofaCode" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 transition-colors">Confirm</button>
+              <button id="closeTwoFAModal" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 ml-2 transition-colors">Cancel</button>
+            </div>
+        </div>
+    
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script type="module" src="typescript/main.ts"></script>
+</body>
+</html>
